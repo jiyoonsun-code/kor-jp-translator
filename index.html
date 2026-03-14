@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>한국어 → 日本語</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400&family=Noto+Sans+KR:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #f7f5f0; --surface: #ffffff; --border: #e2ddd6;
+  --border-focus: #a09890; --text-primary: #1a1816;
+  --text-secondary: #6b6560; --text-muted: #a09a94;
+  --accent: #2c2825; --tag-bg: #f0ede8; --tag-text: #5a5450;
+}
+body { font-family: 'Noto Sans KR', sans-serif; background: var(--bg); min-height: 100vh; display: flex; justify-content: center; padding: 3rem 1.25rem 5rem; }
+.container { width: 100%; max-width: 640px; }
+.header { margin-bottom: 2.5rem; }
+.header h1 { font-family: 'Noto Serif JP', serif; font-size: 20px; font-weight: 300; color: var(--text-primary); letter-spacing: 0.08em; }
+.header p { font-size: 12px; color: var(--text-muted); margin-top: 5px; letter-spacing: 0.04em; }
+.label { font-size: 10px; letter-spacing: 0.15em; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px; }
+textarea { width: 100%; min-height: 110px; resize: none; border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; font-family: 'Noto Sans KR', sans-serif; font-size: 16px; color: var(--text-primary); background: var(--surface); line-height: 1.75; outline: none; transition: border-color 0.2s; }
+textarea::placeholder { color: var(--text-muted); font-size: 14px; }
+textarea:focus { border-color: var(--border-focus); }
+.status { height: 18px; margin-top: 6px; font-size: 11px; color: var(--text-muted); letter-spacing: 0.04em; }
+@keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.35} }
+.status.loading { animation: pulse 1.1s infinite; color: var(--text-secondary); }
+.error-box { background: #fdf3f3; border: 1px solid #f0c8c8; border-radius: 8px; padding: 10px 14px; font-size: 12px; color: #8b2e2e; margin-top: 8px; line-height: 1.6; display: none; }
+.divider { height: 1px; background: var(--border); margin: 1.5rem 0; }
+.result-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.5rem 1.75rem; min-height: 100px; }
+.placeholder-text { font-size: 14px; color: var(--text-muted); }
+.jp-main { font-family: 'Noto Serif JP', serif; font-size: 26px; font-weight: 300; color: var(--text-primary); line-height: 1.9; letter-spacing: 0.05em; word-break: break-all; }
+.jp-reading { font-family: 'Noto Serif JP', serif; font-size: 13px; color: var(--text-secondary); margin-top: 12px; line-height: 2; letter-spacing: 0.08em; }
+.controls { display: flex; align-items: center; gap: 10px; margin-top: 1.25rem; flex-wrap: wrap; opacity: 0.3; pointer-events: none; transition: opacity 0.25s; }
+.controls.active { opacity: 1; pointer-events: auto; }
+.btn-play { display: flex; align-items: center; gap: 8px; padding: 10px 22px; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent); color: #fff; font-size: 13px; cursor: pointer; font-family: 'Noto Sans KR', sans-serif; transition: background 0.15s, transform 0.1s; letter-spacing: 0.04em; }
+.btn-play:hover { background: #3d3733; }
+.btn-play:active { transform: scale(0.97); }
+.btn-play.playing { background: #888; border-color: #888; }
+.btn-repeat { padding: 10px 16px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--text-secondary); font-size: 13px; cursor: pointer; font-family: 'Noto Sans KR', sans-serif; transition: background 0.15s; }
+.btn-repeat:hover { background: var(--bg); }
+.speed-wrap { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 140px; }
+.speed-wrap label { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+.speed-wrap input[type=range] { flex: 1; accent-color: var(--accent); }
+.speed-val { font-size: 12px; color: var(--text-secondary); min-width: 30px; }
+.voice-note { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+.explain-wrap { margin-top: 1.25rem; display: none; flex-direction: column; gap: 1rem; }
+.explain-wrap.visible { display: flex; }
+.explain-block { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.explain-block-header { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--border); background: #faf8f5; }
+.block-label { font-size: 10px; letter-spacing: 0.14em; color: var(--text-muted); text-transform: uppercase; }
+.explain-block-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.word-row { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.word-row:last-child { border-bottom: none; padding-bottom: 0; }
+.word-left { display: flex; flex-direction: column; gap: 2px; min-width: 60px; }
+.word-jp { font-family: 'Noto Serif JP', serif; font-size: 18px; font-weight: 400; color: var(--text-primary); letter-spacing: 0.04em; }
+.word-reading { font-family: 'Noto Serif JP', serif; font-size: 11px; color: var(--text-secondary); }
+.word-detail { display: flex; flex-direction: column; gap: 5px; padding-top: 3px; }
+.word-meaning { font-size: 13px; color: var(--text-primary); line-height: 1.5; }
+.word-pos { display: inline-block; font-size: 10px; letter-spacing: 0.08em; padding: 2px 7px; border-radius: 4px; background: var(--tag-bg); color: var(--tag-text); align-self: flex-start; }
+.item-row { display: flex; flex-direction: column; gap: 4px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.item-row:last-child { border-bottom: none; padding-bottom: 0; }
+.item-jp { font-family: 'Noto Serif JP', serif; font-size: 15px; color: var(--text-primary); letter-spacing: 0.04em; }
+.item-desc { font-size: 13px; color: var(--text-secondary); line-height: 1.6; }
+@media (max-width: 480px) { body { padding: 2rem 1rem 4rem; } .jp-main { font-size: 21px; } }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>한국어 → 日本語</h1>
+    <p>입력하면 자동 번역 · 단어 / 표현 / 문법 해설 · 청해 연습</p>
+  </div>
+  <div>
+    <div class="label">한국어 입력</div>
+    <textarea id="input" placeholder="여기에 한국어를 입력하세요…" oninput="handleInput(this.value)"></textarea>
+    <div class="status" id="status"></div>
+    <div class="error-box" id="error-box"></div>
+  </div>
+  <div class="divider"></div>
+  <div>
+    <div class="label">日本語</div>
+    <div class="result-card">
+      <div class="placeholder-text" id="placeholder">번역 결과가 여기에 표시돼요</div>
+      <div class="jp-main" id="jp-main" style="display:none"></div>
+      <div class="jp-reading" id="jp-reading" style="display:none"></div>
+    </div>
+    <div class="controls" id="controls">
+      <button class="btn-play" id="play-btn" onclick="togglePlay()">
+        <svg width="12" height="12" viewBox="0 0 12 12"><polygon id="play-icon" points="2,1 11,6 2,11" fill="currentColor"/></svg>
+        <span id="play-label">재생</span>
+      </button>
+      <button class="btn-repeat" onclick="repeatPlay()">↺ 반복</button>
+      <div class="speed-wrap">
+        <label>속도</label>
+        <input type="range" min="0.5" max="1.5" step="0.1" value="0.8" id="speed"
+          oninput="document.getElementById('speed-val').textContent=parseFloat(this.value).toFixed(1)+'×'">
+        <span class="speed-val" id="speed-val">0.8×</span>
+      </div>
+    </div>
+    <div class="voice-note" id="voice-note"></div>
+    <div class="explain-wrap" id="explain-wrap">
+      <div class="explain-block" id="block-words" style="display:none">
+        <div class="explain-block-header"><span class="block-label">단어</span></div>
+        <div class="explain-block-body" id="words-body"></div>
+      </div>
+      <div class="explain-block" id="block-expr" style="display:none">
+        <div class="explain-block-header"><span class="block-label">표현</span></div>
+        <div class="explain-block-body" id="expr-body"></div>
+      </div>
+      <div class="explain-block" id="block-grammar" style="display:none">
+        <div class="explain-block-header"><span class="block-label">문법</span></div>
+        <div class="explain-block-body" id="grammar-body"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+let debounce=null, currentJP='', speaking=false, femaleVoice=null;
+
+function initVoice(){
+  const voices=speechSynthesis.getVoices();
+  const jpVoices=voices.filter(v=>v.lang.startsWith('ja'));
+  const femaleNames=['kyoko','o-ren','haruka','nanami'];
+  const maleNames=['otoya','ichiro'];
+  femaleVoice=jpVoices.find(v=>{const n=v.name.toLowerCase();return femaleNames.some(f=>n.includes(f))&&!maleNames.some(m=>n.includes(m));})
+    ||jpVoices.find(v=>!maleNames.some(m=>v.name.toLowerCase().includes(m)))
+    ||jpVoices[0]||null;
+  if(femaleVoice) document.getElementById('voice-note').textContent='음성: '+femaleVoice.name;
+  else if(jpVoices.length===0) document.getElementById('voice-note').textContent='일본어 TTS 음성이 없어요. 기기 설정에서 일본어 음성을 설치해주세요.';
+}
+if(speechSynthesis.onvoiceschanged!==undefined) speechSynthesis.onvoiceschanged=initVoice;
+setTimeout(initVoice,300);
+
+function handleInput(val){
+  clearTimeout(debounce);hideError();
+  if(!val.trim()){reset();return;}
+  setStatus('번역 중…',true);
+  debounce=setTimeout(()=>translate(val),700);
+}
+function reset(){
+  document.getElementById('placeholder').style.display='';
+  document.getElementById('jp-main').style.display='none';
+  document.getElementById('jp-reading').style.display='none';
+  document.getElementById('controls').classList.remove('active');
+  document.getElementById('explain-wrap').classList.remove('visible');
+  setStatus('');currentJP='';
+}
+function setStatus(msg,loading=false){
+  const el=document.getElementById('status');
+  el.textContent=msg;el.className=loading?'status loading':'status';
+}
+function showError(msg){document.getElementById('error-box').textContent=msg;document.getElementById('error-box').style.display='block';setStatus('');}
+function hideError(){document.getElementById('error-box').style.display='none';}
+
+async function translate(text){
+  try{
+    const res=await fetch('/api/translate',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({text})
+    });
+    if(!res.ok){const e=await res.json();showError('오류: '+(e.error||res.status));return;}
+    const data=await res.json();
+    if(!data.japanese){showError('번역 결과가 없어요.');return;}
+    currentJP=data.japanese;
+    document.getElementById('placeholder').style.display='none';
+    document.getElementById('jp-main').textContent=data.japanese;
+    document.getElementById('jp-main').style.display='';
+    document.getElementById('jp-reading').textContent=data.reading||'';
+    document.getElementById('jp-reading').style.display=data.reading?'':'none';
+    document.getElementById('controls').classList.add('active');
+    setStatus('');
+    renderExplanation(data);
+  }catch(e){showError('오류: '+e.message);}
+}
+
+function renderExplanation(data){
+  const wrap=document.getElementById('explain-wrap');
+  let has=false;
+  const wordsBody=document.getElementById('words-body');
+  const blockWords=document.getElementById('block-words');
+  wordsBody.innerHTML='';
+  if(data.words&&data.words.length>0){
+    data.words.forEach(w=>{
+      const row=document.createElement('div');row.className='word-row';
+      row.innerHTML=`<div class="word-left"><div class="word-jp">${w.word||''}</div><div class="word-reading">${w.reading||''}</div></div><div class="word-detail"><div class="word-meaning">${w.meaning||''}</div>${w.pos?`<span class="word-pos">${w.pos}</span>`:''}</div>`;
+      wordsBody.appendChild(row);
+    });
+    blockWords.style.display='';has=true;
+  } else blockWords.style.display='none';
+
+  const exprBody=document.getElementById('expr-body');
+  const blockExpr=document.getElementById('block-expr');
+  exprBody.innerHTML='';
+  if(data.expressions&&data.expressions.length>0){
+    data.expressions.forEach(e=>{
+      const row=document.createElement('div');row.className='item-row';
+      row.innerHTML=`<div class="item-jp">${e.expression||''}</div><div class="item-desc">${e.meaning||''}</div>`;
+      exprBody.appendChild(row);
+    });
+    blockExpr.style.display='';has=true;
+  } else blockExpr.style.display='none';
+
+  const grammarBody=document.getElementById('grammar-body');
+  const blockGrammar=document.getElementById('block-grammar');
+  grammarBody.innerHTML='';
+  if(data.grammar&&data.grammar.length>0){
+    data.grammar.forEach(g=>{
+      const row=document.createElement('div');row.className='item-row';
+      row.innerHTML=`<div class="item-jp">${g.pattern||''}</div><div class="item-desc">${g.explanation||''}</div>`;
+      grammarBody.appendChild(row);
+    });
+    blockGrammar.style.display='';has=true;
+  } else blockGrammar.style.display='none';
+
+  if(has) wrap.classList.add('visible'); else wrap.classList.remove('visible');
+}
+
+function togglePlay(){if(speaking){speechSynthesis.cancel();setSpeaking(false);}else{playJP(currentJP);}}
+function repeatPlay(){playJP(currentJP);}
+function playJP(text){
+  if(!text)return;
+  speechSynthesis.cancel();
+  const utt=new SpeechSynthesisUtterance(text);
+  utt.lang='ja-JP';
+  utt.rate=parseFloat(document.getElementById('speed').value);
+  if(femaleVoice)utt.voice=femaleVoice;
+  utt.onstart=()=>setSpeaking(true);
+  utt.onend=()=>setSpeaking(false);
+  utt.onerror=()=>setSpeaking(false);
+  speechSynthesis.speak(utt);
+}
+function setSpeaking(val){
+  speaking=val;
+  document.getElementById('play-icon').setAttribute('points',val?'1,2 5,2 5,10 1,10 M7,2 11,2 11,10 7,10':'2,1 11,6 2,11');
+  document.getElementById('play-label').textContent=val?'정지':'재생';
+  document.getElementById('play-btn').className=val?'btn-play playing':'btn-play';
+}
+</script>
+</body>
+</html>
